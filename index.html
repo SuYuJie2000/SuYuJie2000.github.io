@@ -153,6 +153,30 @@
     0%,100%{margin-left:0;}
     50%{margin-left:18px;}
   }
+
+  /* 生日歌按钮 */
+  .music-btn{
+    position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));
+    width:46px;height:46px;border-radius:50%;cursor:pointer;border:1.5px solid var(--env-deep);
+    background:rgba(255,255,255,.92);color:var(--env-deep);
+    font-size:19px;line-height:1;font-family:inherit;
+    display:none;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(120,90,80,.22);z-index:12;
+    transition:transform .15s,background .3s,color .3s;
+  }
+  .music-btn.show{display:flex;}
+  .music-btn.on{background:linear-gradient(135deg,var(--env),var(--env-deep));color:#fff;}
+  .music-btn:active{transform:scale(.92);}
+  .music-btn::before{
+    content:"";position:absolute;inset:-5px;border-radius:50%;
+    border:1.5px solid var(--env-deep);opacity:0;
+  }
+  .music-btn.hint::before{animation:ring 1.8s ease-out infinite;}
+  @keyframes ring{
+    0%{transform:scale(.9);opacity:.55;}
+    70%{transform:scale(1.28);opacity:0;}
+    100%{opacity:0;}
+  }
 </style>
 </head>
 <body>
@@ -204,6 +228,7 @@
   </section>
 
 </div>
+<button class="music-btn" id="musicBtn" aria-label="播放生日歌">♪</button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -410,6 +435,8 @@
       if(shared) $("closeBtn").classList.add("show");
     });
     step(3000, function(){
+      $("musicBtn").classList.add("show");
+      MUSIC.sync();
       if(!shared){
         $("shareBtn").style.opacity = "1";
         $("againBtn").style.opacity = "1";
@@ -434,6 +461,86 @@
     } else { fallback(); }
   }
 
+  /* ---- 生日歌：Web Audio 实时合成八音盒（公版旋律，无音频文件） ---- */
+  var MUSIC = (function(){
+    var ac = null, master = null, loopTimer = null, playing = false;
+    var SEMI = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};
+    var MELODY = [
+      ["G4",.5],["G4",.5],["A4",1],["G4",1],["C5",1],["B4",1.6],
+      ["G4",.5],["G4",.5],["A4",1],["G4",1],["D5",1],["C5",1.6],
+      ["G4",.5],["G4",.5],["G5",1],["E5",1],["C5",1],["B4",1],["A4",1.6],
+      ["F5",.5],["F5",.5],["E5",1],["C5",1],["D5",1],["C5",2]
+    ];
+    function hz(name){
+      var m = name.match(/^([A-G]#?)(\d)$/);
+      if(!m) return 440;
+      var semi = SEMI[m[1]] + (parseInt(m[2],10) + 1) * 12;
+      return 440 * Math.pow(2, (semi - 69) / 12);
+    }
+    function pluck(t, f, dur){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      var o2 = ac.createOscillator(), g2 = ac.createGain();
+      o2.type = "triangle"; o2.frequency.value = f * 2;
+      var end = t + Math.min(1.8, dur * 1.4 + .5);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.30, t + .012);
+      g.gain.exponentialRampToValueAtTime(.0006, end);
+      g2.gain.setValueAtTime(.0001, t);
+      g2.gain.exponentialRampToValueAtTime(.075, t + .008);
+      g2.gain.exponentialRampToValueAtTime(.0004, t + .45);
+      o.connect(g); g.connect(master);
+      o2.connect(g2); g2.connect(master);
+      o.start(t); o.stop(end + .05);
+      o2.start(t); o2.stop(t + .5);
+    }
+    function schedule(){
+      var beat = .56, t = ac.currentTime + .08, total = 0;
+      MELODY.forEach(function(n){
+        pluck(t, hz(n[0]), n[1] * beat);
+        t += n[1] * beat; total += n[1] * beat;
+      });
+      clearTimeout(loopTimer);
+      loopTimer = setTimeout(function(){ if(playing) schedule(); }, (total + 1.2) * 1000);
+    }
+    function sync(){
+      var b = $("musicBtn");
+      b.classList.toggle("on", playing);
+      b.classList.toggle("hint", !playing);
+      b.textContent = playing ? "♫" : "♪";
+    }
+    function start(){
+      try{
+        if(!ac){
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if(!Ctx) return false;
+          ac = new Ctx();
+          master = ac.createGain();
+          master.gain.value = .55;
+          master.connect(ac.destination);
+        }
+        if(ac.state === "suspended"){ ac.resume(); }
+        playing = true;
+        schedule();
+        sync();
+        return true;
+      }catch(e){ return false; }
+    }
+    function stop(){
+      playing = false;
+      clearTimeout(loopTimer);
+      try{ if(ac && ac.state === "running") ac.suspend(); }catch(e){}
+      sync();
+    }
+    function toggle(){ if(playing){ stop(); return false; } return start(); }
+    function reset(){
+      playing = false;
+      clearTimeout(loopTimer);
+      try{ if(ac && ac.state === "running") ac.suspend(); }catch(e){}
+    }
+    return { start:start, stop:stop, toggle:toggle, reset:reset, sync:sync, isPlaying:function(){ return playing; } };
+  })();
+
   var toastTimer = null;
   function toast(msg){
     var t = $("toast");
@@ -443,7 +550,13 @@
     toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1800);
   }
 
-  $("confirmBtn").addEventListener("click", function(){ playResult(); });
+  $("confirmBtn").addEventListener("click", function(){
+    playResult();
+    MUSIC.start();
+  });
+  $("musicBtn").addEventListener("click", function(){
+    MUSIC.toggle();
+  });
   $("shareBtn").addEventListener("click", function(){
     copyText(location.href, function(ok){
       toast(ok ? "链接已复制，去微信粘贴给好友吧" : "复制失败，请长按链接手动复制");
@@ -451,6 +564,8 @@
   });
   $("againBtn").addEventListener("click", function(){
     clearTimers();
+    MUSIC.reset();
+    $("musicBtn").classList.remove("show","on");
     history.replaceState(null, "", location.pathname);
     showView("view-edit");
   });
