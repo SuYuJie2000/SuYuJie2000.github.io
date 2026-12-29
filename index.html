@@ -277,8 +277,46 @@
     return { to: to, body: body, from: from };
   }
 
+  /* ---- 短链接编解码：UTF-16 字节 + base64url ---- */
+  function strToBytes(s){
+    var b = new Uint8Array(s.length * 2);
+    for(var i=0;i<s.length;i++){
+      var c = s.charCodeAt(i);
+      b[i*2] = c & 255;
+      b[i*2+1] = (c >> 8) & 255;
+    }
+    return b;
+  }
+  function bytesToStr(b){
+    var out = "";
+    for(var i=0;i+1<b.length;i+=2){
+      out += String.fromCharCode(b[i] | (b[i+1] << 8));
+    }
+    return out;
+  }
+  function encPayload(d){
+    var idx = order.indexOf(state.color);
+    var raw = [d.to||"", d.body||"", d.from||"", String(idx < 0 ? 0 : idx)].join("\u0001");
+    var bytes = strToBytes(raw), bin = "";
+    for(var i=0;i<bytes.length;i++){ bin += String.fromCharCode(bytes[i]); }
+    return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }
+  function decPayload(s){
+    var b = s.replace(/-/g,"+").replace(/_/g,"/");
+    while(b.length % 4){ b += "="; }
+    var bin = atob(b), bytes = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++){ bytes[i] = bin.charCodeAt(i); }
+    var parts = bytesToStr(bytes).split("\u0001");
+    var key = order[parseInt(parts[3],10)];
+    return { to:parts[0]||"", body:parts[1]||"", from:parts[2]||"", color: THEMES[key] ? key : "pink" };
+  }
+
   function readHashParams(){
     var h = location.hash;
+    var ms = h.match(/^#c=([A-Za-z0-9\-_]+)/);
+    if(ms){
+      try { return decPayload(ms[1]); } catch(e){ return null; }
+    }
     var m = h.match(/#\/card\?(.*)/);
     if(!m) return null;
     var p = new URLSearchParams(m[1]);
@@ -287,12 +325,7 @@
   }
 
   function buildShareUrl(d){
-    var p = new URLSearchParams();
-    p.set("to", d.to);
-    p.set("body", d.body);
-    p.set("from", d.from);
-    p.set("color", state.color);
-    return location.origin + location.pathname + "#/card?" + p.toString();
+    return location.origin + location.pathname + "#c=" + encPayload(d);
   }
 
   function cleanTo(s){ return (s||"").replace(/_{2,}/g,"").trim(); }
