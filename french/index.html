@@ -65,11 +65,11 @@
   .letter .body{font-size:17px;text-align:left;}
   .letter .from{text-align:right;font-size:14px;color:var(--soft);}
 
-  .deco{position:absolute;opacity:.92;pointer-events:none;}
-  .d-balloon{top:-4px;left:4px;width:104px;transform:rotate(-8deg);}
-  .d-cake{bottom:64px;right:10%;width:128px;}
-  .d-envelope{bottom:120px;left:2px;width:88px;}
-  .d-daisy{bottom:14px;right:-4px;width:74px;}
+  .deco{position:absolute;opacity:.94;pointer-events:none;}
+  .d-balloon{top:-6px;left:-2px;width:96px;transform:rotate(-6deg);}
+  .d-cake{bottom:104px;right:6%;width:118px;}
+  .d-envelope{bottom:104px;left:-6px;width:92px;}
+  .d-daisy{bottom:10px;right:-8px;width:72px;}
 
   .color-row{display:flex;gap:16px;align-items:center;justify-content:center;margin-top:6px;z-index:3;}
   .swatch{
@@ -183,16 +183,14 @@
     position:fixed;inset:0;z-index:30;display:none;flex-direction:column;
     align-items:center;justify-content:center;text-align:center;padding:30px;
     background:
-      radial-gradient(ellipse 60% 40% at 12% 8%, rgba(246,201,196,.55), transparent 60%),
-      radial-gradient(ellipse 50% 35% at 90% 16%, rgba(247,227,176,.60), transparent 60%),
-      radial-gradient(ellipse 55% 40% at 8% 86%, rgba(190,214,180,.40), transparent 60%),
-      radial-gradient(ellipse 50% 36% at 92% 90%, rgba(244,201,160,.45), transparent 60%),
+      linear-gradient(rgba(251,244,232,.70), rgba(251,244,232,.88)),
+      url("https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SQZUbfVmHo2DLQx21occP1H9nAf") center/cover no-repeat,
       #FBF4E8;
     transition:opacity .55s ease, transform .55s ease;
   }
   .cover.show{display:flex;}
   .cover.out{opacity:0;transform:scale(1.05);pointer-events:none;}
-  .cover-env{width:148px;margin-bottom:20px;animation:floaty 3.2s ease-in-out infinite;}
+  .cover-env{width:210px;margin-bottom:18px;animation:floaty 3.2s ease-in-out infinite;}
   @keyframes floaty{
     0%,100%{transform:translateY(0) rotate(-2deg);}
     50%{transform:translateY(-9px) rotate(2deg);}
@@ -204,7 +202,7 @@
   .cover-tap{
     margin-top:22px;font-size:14px;letter-spacing:3px;color:var(--env-deep);
     padding:11px 28px;border-radius:999px;border:1.5px solid var(--env-deep);
-    background:rgba(255,255,255,.65);animation:breathe 2.1s ease-in-out infinite;
+    background:rgba(255,255,255,.72);animation:breathe 2.1s ease-in-out infinite;
   }
   @keyframes breathe{0%,100%{opacity:.72;}50%{opacity:1;}}
 </style>
@@ -219,15 +217,14 @@
       <p>Happy Birthday</p>
     </div>
     <div class="compose">
-      <img class="deco d-balloon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WO8fbOzQjoyle2xedunc3VpSnbe" alt="气球">
+      <img class="deco d-balloon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q6WGbV6bhoJ53Gxhw3FcTBwVn8p" alt="气球">
       <div class="letter" id="editor" contenteditable="true" spellcheck="false">
         <p class="to">致：</p>
         <p class="body">愿你新的一岁平安喜乐，得偿所愿，天天都有小开心～</p>
         <p class="from">—— 来自爱你的人</p>
       </div>
-      <img class="deco d-cake" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C0uPbXieroTv4TxbVuXceAAFnGh" alt="蛋糕">
-      <img class="deco d-envelope" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Eo45bW49GoP4oixQOkocwMXJn9f" alt="信封">
-      <img class="deco d-daisy" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PkAnbCP6hokmauxqn8oc6Tl6n6f" alt="捧花">
+      <img class="deco d-envelope" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R2aGbYtXro67wqxeGGOcEHoDnWh" alt="蕾丝信封">
+      <img class="deco d-daisy" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LsXSb31aLo4XvRxJgzkc1BHJnje" alt="捧花">
       <div class="color-row" id="swatches"></div>
       <button class="btn" id="confirmBtn">确认生成</button>
       <p class="hint">点击信纸即可修改祝福内容</p>
@@ -259,7 +256,7 @@
 
 </div>
 <div class="cover" id="cover">
-  <img class="cover-env" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Eo45bW49GoP4oixQOkocwMXJn9f" alt="信封">
+  <img class="cover-env" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R2aGbYtXro67wqxeGGOcEHoDnWh" alt="信封">
   <p class="cover-title">有一封给你的信</p>
   <p class="cover-sub">生日贺卡 · 请你亲手拆开</p>
   <p class="cover-tap">轻触打开</p>
