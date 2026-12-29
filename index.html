@@ -228,7 +228,7 @@
   </section>
 
 </div>
-<button class="music-btn" id="musicBtn" aria-label="播放生日歌">♪</button>
+<button class="music-btn" id="musicBtn" aria-label="生日歌开关">♪</button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -422,6 +422,8 @@
     Array.prototype.forEach.call(document.querySelectorAll(".confetti"), function(c){ c.remove(); });
 
     showView("view-result");
+    $("musicBtn").classList.add("show");
+    MUSIC.sync();
 
     var step = function(ms, fn){ state.timers.push(setTimeout(fn, ms)); };
     step(200,  function(){ $("layerBg").style.opacity = "1"; });
@@ -435,7 +437,6 @@
       if(shared) $("closeBtn").classList.add("show");
     });
     step(3000, function(){
-      $("musicBtn").classList.add("show");
       MUSIC.sync();
       if(!shared){
         $("shareBtn").style.opacity = "1";
@@ -463,7 +464,7 @@
 
   /* ---- 生日歌：Web Audio 实时合成八音盒（公版旋律，无音频文件） ---- */
   var MUSIC = (function(){
-    var ac = null, master = null, loopTimer = null, playing = false;
+    var ac = null, master = null, loopTimer = null, playing = false, nodes = [];
     var SEMI = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};
     var MELODY = [
       ["G4",.5],["G4",.5],["A4",1],["G4",1],["C5",1],["B4",1.6],
@@ -493,6 +494,11 @@
       o2.connect(g2); g2.connect(master);
       o.start(t); o.stop(end + .05);
       o2.start(t); o2.stop(t + .5);
+      nodes.push(o); nodes.push(o2);
+    }
+    function clearNodes(){
+      nodes.forEach(function(n){ try{ n.stop(0); }catch(e){} });
+      nodes = [];
     }
     function schedule(){
       var beat = .56, t = ac.currentTime + .08, total = 0;
@@ -505,9 +511,10 @@
     }
     function sync(){
       var b = $("musicBtn");
-      b.classList.toggle("on", playing);
-      b.classList.toggle("hint", !playing);
-      b.textContent = playing ? "♫" : "♪";
+      var live = !!(playing && ac && ac.state === "running");
+      b.classList.toggle("on", live);
+      b.classList.toggle("hint", !live);
+      b.textContent = live ? "♫" : "♪";
     }
     function start(){
       try{
@@ -520,15 +527,18 @@
           master.connect(ac.destination);
         }
         if(ac.state === "suspended"){ ac.resume(); }
+        clearNodes();
         playing = true;
         schedule();
         sync();
+        setTimeout(sync, 160);
         return true;
       }catch(e){ return false; }
     }
     function stop(){
       playing = false;
       clearTimeout(loopTimer);
+      clearNodes();
       try{ if(ac && ac.state === "running") ac.suspend(); }catch(e){}
       sync();
     }
@@ -536,10 +546,43 @@
     function reset(){
       playing = false;
       clearTimeout(loopTimer);
+      clearNodes();
       try{ if(ac && ac.state === "running") ac.suspend(); }catch(e){}
     }
-    return { start:start, stop:stop, toggle:toggle, reset:reset, sync:sync, isPlaying:function(){ return playing; } };
+    return { start:start, stop:stop, toggle:toggle, reset:reset, sync:sync, isPlaying:function(){ return !!(playing && ac && ac.state === "running"); }, state:function(){ return ac ? ac.state : "none"; } };
   })();
+
+  /* ---- 自动播放与静音控制 ---- */
+  var userMuted = false;
+  var unlockArmed = false;
+  function armUnlock(){
+    if(unlockArmed || userMuted) return;
+    unlockArmed = true;
+    var evs = ["touchstart","touchend","pointerdown","click","keydown"];
+    var detach = function(){
+      evs.forEach(function(n){ document.removeEventListener(n, first, true); });
+      unlockArmed = false;
+    };
+    var first = function(e){
+      if(e && e.target && e.target.id === "musicBtn") return;
+      if(userMuted) return;
+      if(MUSIC.state() !== "running"){ MUSIC.start(); }
+      if(MUSIC.state() === "running"){ detach(); }
+    };
+    evs.forEach(function(n){ document.addEventListener(n, first, true); });
+  }
+  function autoPlayMusic(){
+    if(userMuted) return;
+    MUSIC.start();
+    setTimeout(function(){
+      if(MUSIC.state() !== "running"){ MUSIC.sync(); armUnlock(); }
+    }, 260);
+  }
+  function hookWeixin(){
+    var go = function(){ if(!userMuted && MUSIC.state() !== "running"){ autoPlayMusic(); } };
+    if(typeof window.WeixinJSBridge !== "undefined"){ go(); }
+    else { document.addEventListener("WeixinJSBridgeReady", go, false); }
+  }
 
   var toastTimer = null;
   function toast(msg){
@@ -554,8 +597,10 @@
     playResult();
     MUSIC.start();
   });
-  $("musicBtn").addEventListener("click", function(){
-    MUSIC.toggle();
+  $("musicBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    if(MUSIC.isPlaying()){ userMuted = true; MUSIC.stop(); }
+    else { userMuted = false; MUSIC.start(); }
   });
   $("shareBtn").addEventListener("click", function(){
     copyText(location.href, function(ok){
@@ -565,6 +610,7 @@
   $("againBtn").addEventListener("click", function(){
     clearTimers();
     MUSIC.reset();
+    userMuted = false;
     $("musicBtn").classList.remove("show","on");
     history.replaceState(null, "", location.pathname);
     showView("view-edit");
@@ -583,6 +629,8 @@
     $("againBtn").style.display = "none";
     $("shareBtn").style.display = "none";
     playResult(shared);
+    autoPlayMusic();
+    hookWeixin();
   }
 })();
 </script>
