@@ -177,6 +177,36 @@
     70%{transform:scale(1.28);opacity:0;}
     100%{opacity:0;}
   }
+
+  /* 打开封面 */
+  .cover{
+    position:fixed;inset:0;z-index:30;display:none;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:30px;
+    background:
+      radial-gradient(ellipse 60% 40% at 12% 8%, rgba(246,201,196,.55), transparent 60%),
+      radial-gradient(ellipse 50% 35% at 90% 16%, rgba(247,227,176,.60), transparent 60%),
+      radial-gradient(ellipse 55% 40% at 8% 86%, rgba(190,214,180,.40), transparent 60%),
+      radial-gradient(ellipse 50% 36% at 92% 90%, rgba(244,201,160,.45), transparent 60%),
+      #FBF4E8;
+    transition:opacity .55s ease, transform .55s ease;
+  }
+  .cover.show{display:flex;}
+  .cover.out{opacity:0;transform:scale(1.05);pointer-events:none;}
+  .cover-env{width:148px;margin-bottom:20px;animation:floaty 3.2s ease-in-out infinite;}
+  @keyframes floaty{
+    0%,100%{transform:translateY(0) rotate(-2deg);}
+    50%{transform:translateY(-9px) rotate(2deg);}
+  }
+  .cover-title{
+    font-family:"Ma Shan Zheng",cursive;font-size:30px;letter-spacing:4px;color:var(--ink);
+  }
+  .cover-sub{font-size:13px;color:var(--soft);letter-spacing:2px;margin-top:8px;}
+  .cover-tap{
+    margin-top:22px;font-size:14px;letter-spacing:3px;color:var(--env-deep);
+    padding:11px 28px;border-radius:999px;border:1.5px solid var(--env-deep);
+    background:rgba(255,255,255,.65);animation:breathe 2.1s ease-in-out infinite;
+  }
+  @keyframes breathe{0%,100%{opacity:.72;}50%{opacity:1;}}
 </style>
 </head>
 <body>
@@ -228,7 +258,13 @@
   </section>
 
 </div>
-<button class="music-btn" id="musicBtn" aria-label="生日歌开关">♪</button>
+<div class="cover" id="cover">
+  <img class="cover-env" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZbqJb7kdEoyxZzxv9EacY6Cxnje" alt="信封">
+  <p class="cover-title">有一封给你的信</p>
+  <p class="cover-sub">生日贺卡 · 请你亲手拆开</p>
+  <p class="cover-tap">轻触打开</p>
+</div>
+<button class="music-btn" id="musicBtn" aria-label="播放生日歌">♪</button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -552,38 +588,6 @@
     return { start:start, stop:stop, toggle:toggle, reset:reset, sync:sync, isPlaying:function(){ return !!(playing && ac && ac.state === "running"); }, state:function(){ return ac ? ac.state : "none"; } };
   })();
 
-  /* ---- 自动播放与静音控制 ---- */
-  var userMuted = false;
-  var unlockArmed = false;
-  function armUnlock(){
-    if(unlockArmed || userMuted) return;
-    unlockArmed = true;
-    var evs = ["touchstart","touchend","pointerdown","click","keydown"];
-    var detach = function(){
-      evs.forEach(function(n){ document.removeEventListener(n, first, true); });
-      unlockArmed = false;
-    };
-    var first = function(e){
-      if(e && e.target && e.target.id === "musicBtn") return;
-      if(userMuted) return;
-      if(MUSIC.state() !== "running"){ MUSIC.start(); }
-      if(MUSIC.state() === "running"){ detach(); }
-    };
-    evs.forEach(function(n){ document.addEventListener(n, first, true); });
-  }
-  function autoPlayMusic(){
-    if(userMuted) return;
-    MUSIC.start();
-    setTimeout(function(){
-      if(MUSIC.state() !== "running"){ MUSIC.sync(); armUnlock(); }
-    }, 260);
-  }
-  function hookWeixin(){
-    var go = function(){ if(!userMuted && MUSIC.state() !== "running"){ autoPlayMusic(); } };
-    if(typeof window.WeixinJSBridge !== "undefined"){ go(); }
-    else { document.addEventListener("WeixinJSBridgeReady", go, false); }
-  }
-
   var toastTimer = null;
   function toast(msg){
     var t = $("toast");
@@ -592,6 +596,20 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1800);
   }
+
+  /* ---- 打开封面：一次点击即解锁音频 ---- */
+  var coverEl = document.getElementById("cover");
+  var coverOpened = false;
+  function openCard(){
+    if(coverOpened) return;
+    coverOpened = true;
+    MUSIC.start();
+    coverEl.classList.add("out");
+    setTimeout(function(){ coverEl.classList.remove("show"); }, 600);
+    playResult(shared);
+  }
+  coverEl.addEventListener("click", openCard);
+  coverEl.addEventListener("touchstart", openCard, { passive:true });
 
   $("confirmBtn").addEventListener("click", function(){
     playResult();
@@ -623,14 +641,15 @@
     if(shared && !letterOpen) setLetter(true);
   });
 
+  var userMuted = false;
+
   shared = readHashParams();
   if(shared){
     fillResult(shared);
     $("againBtn").style.display = "none";
     $("shareBtn").style.display = "none";
-    playResult(shared);
-    autoPlayMusic();
-    hookWeixin();
+    coverEl.classList.remove("out");
+    coverEl.classList.add("show");
   }
 })();
 </script>
